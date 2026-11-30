@@ -142,6 +142,16 @@ char *config_path_for_type(enum config_type type, const char *name)
 	if (home)
 		config = xstrdup(home);
 	else if ((xdg_dir = get_xdg_dir(xdg_env))) {
+		/* The XDG base directory (e.g. ~/.config) may not exist yet. */
+		for (char *p = strchr(xdg_dir + 1, '/'); ; p = strchr(p + 1, '/')) {
+			if (p)
+				*p = '\0';
+			if (mkdir(xdg_dir, 0700) < 0 && errno != EEXIST)
+				die_errno("mkdir(%s)", xdg_dir);
+			if (!p)
+				break;
+			*p = '/';
+		}
 		xasprintf(&config, "%s/lpass", xdg_dir);
 	} else {
 		home = getenv("HOME");
