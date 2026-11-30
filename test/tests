@@ -16,6 +16,22 @@ function test_login_wrong_pw_should_fail
 	assert $ret
 }
 
+function test_password_prompt_signal_restores_echo
+{
+	# util-linux script(1) provides the pty; skip where it is unavailable
+	script --version 2>/dev/null | grep -q util-linux || return 0
+
+	local out=$(unset LPASS_ASKPASS; sleep 3 | LPASS_DISABLE_PINENTRY=1 script -qec '
+		stty echo
+		'"$TEST_LPASS"' login --trust '"$TEST_USER"' </dev/tty >/dev/null 2>&1 &
+		sleep 1
+		kill -TERM $!
+		wait $!
+		stty -a' /dev/null | tr ' \r' '\n\n')
+	echo "$out" | grep -qx echo
+	assertz $?
+}
+
 function test_add_account
 {
 	login || return 1

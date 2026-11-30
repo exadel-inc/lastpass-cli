@@ -102,11 +102,23 @@ static char *password_prompt_askpass(const char *askpass, const char *prompt, co
 	return password;
 }
 
+static struct termios prompt_saved_termios;
+static const int prompt_restore_signals[] = { SIGHUP, SIGINT, SIGQUIT, SIGTERM };
+
+static void prompt_restore_terminal(int sig)
+{
+	tcsetattr(STDIN_FILENO, TCSANOW, &prompt_saved_termios);
+	signal(sig, SIG_DFL);
+	raise(sig);
+}
+
 static char *password_prompt_fallback(const char *prompt, const char *error, const char *descfmt, va_list params)
 {
-	struct termios old_termios, mask_echo;
+	struct termios mask_echo;
+	void (*old_handlers[ARRAY_SIZE(prompt_restore_signals)])(int);
 	char *password = NULL, *lastlf;
 	size_t len = 0;
+	size_t i;
 
 	terminal_fprintf(stderr, TERMINAL_FG_YELLOW TERMINAL_BOLD);
 	vfprintf(stderr, descfmt, params);
@@ -118,9 +130,11 @@ static char *password_prompt_fallback(const char *prompt, const char *error, con
 	terminal_fprintf(stderr, TERMINAL_BOLD "%s" TERMINAL_RESET ": ", prompt);
 
 	if (isatty(STDIN_FILENO)) {
-		if (tcgetattr(STDIN_FILENO, &old_termios) < 0)
+		if (tcgetattr(STDIN_FILENO, &prompt_saved_termios) < 0)
 			die_errno("tcgetattr");
-		mask_echo = old_termios;
+		for (i = 0; i < ARRAY_SIZE(prompt_restore_signals); ++i)
+			old_handlers[i] = signal(prompt_restore_signals[i], prompt_restore_terminal);
+		mask_echo = prompt_saved_termios;
 		mask_echo.c_lflag &= ~(ICANON | ECHO);
 		if (tcsetattr(STDIN_FILENO, TCSANOW, &mask_echo) < 0)
 			die_errno("tcsetattr");
@@ -138,8 +152,10 @@ static char *password_prompt_fallback(const char *prompt, const char *error, con
 
 out:
 	if (isatty(STDIN_FILENO)) {
-		if (tcsetattr(STDIN_FILENO, TCSANOW, &old_termios) < 0)
+		if (tcsetattr(STDIN_FILENO, TCSANOW, &prompt_saved_termios) < 0)
 			die_errno("tcsetattr");
+		for (i = 0; i < ARRAY_SIZE(prompt_restore_signals); ++i)
+			signal(prompt_restore_signals[i], old_handlers[i]);
 	}
 
 	terminal_fprintf(stderr, "%s" TERMINAL_CLEAR_DOWN, error ? TERMINAL_UP_CURSOR(4) : TERMINAL_UP_CURSOR(3));
