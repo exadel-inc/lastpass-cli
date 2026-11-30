@@ -474,6 +474,41 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_show_note_json
+{
+	login || return 1
+	read -r -d '' expected <<__EOM__
+[
+  {
+    "id": "0002",
+    "name": "test-note",
+    "fullname": "test-group/test-note",
+    "username": "",
+    "password": "",
+    "last_modified_gmt": "skipped",
+    "last_touch": "skipped",
+    "group": "test-group",
+    "url": "http://sn",
+    "note": "NoteType: Server\\nHostname: foo.example.com\\nUsername: test-note-user\\nPassword: test-note-password",
+    "fields": [
+      {
+        "name": "Hostname",
+        "type": "text",
+        "value": " foo.example.com"
+      },
+      {
+        "name": "NoteType",
+        "type": "text",
+        "value": " Server"
+      }
+    ]
+  }
+]
+__EOM__
+	local out=$(lpass show --sync=no --json test-note)
+	assert_str_eq "$expected" "$out"
+}
+
 function test_show_note
 {
 	login || return 1
