@@ -175,6 +175,7 @@ add_test(test_edit_tampered_note_refused ${CMAKE_SOURCE_DIR}/test/tests test_edi
 add_test(test_generate_tampered_note_refused ${CMAKE_SOURCE_DIR}/test/tests test_generate_tampered_note_refused)
 add_test(test_export_tampered_group_reported_once ${CMAKE_SOURCE_DIR}/test/tests test_export_tampered_group_reported_once)
 add_test(test_show_json ${CMAKE_SOURCE_DIR}/test/tests test_show_json)
+add_test(test_show_json_unicode ${CMAKE_SOURCE_DIR}/test/tests test_show_json_unicode)
 add_test(test_show_note ${CMAKE_SOURCE_DIR}/test/tests test_show_note)
 add_test(test_show_reprompt ${CMAKE_SOURCE_DIR}/test/tests test_show_reprompt)
 add_test(test_ls ${CMAKE_SOURCE_DIR}/test/tests test_ls)

@@ -474,6 +474,16 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_show_json_unicode
+{
+	login || return 1
+	local username="jörg€@example.com"
+	echo "$username" | lpass edit --username --non-interactive test-account
+	assertz $? || return 1
+	lpass show --sync=no --json test-account | grep -qF "\"username\": \"$username\""
+	assertz $?
+}
+
 function test_show_note
 {
 	login || return 1
