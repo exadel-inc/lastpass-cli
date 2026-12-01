@@ -191,19 +191,47 @@ void account_to_json_field(struct account *account, struct json_field *obj)
 	json_add_string_field(obj, "note", account->note);
 }
 
+static
+void fields_to_json_field(struct list_head *field_head, struct json_field *obj)
+{
+	struct field *field;
+	struct json_field *array;
+
+	if (list_empty(field_head))
+		return;
+
+	array = xcalloc(1, sizeof(*array));
+	array->name = "fields";
+	array->type = JSON_ARRAY;
+	INIT_LIST_HEAD(&array->children);
+
+	list_for_each_entry(field, field_head, list) {
+		struct json_field *child = xcalloc(1, sizeof(*child));
+		child->type = JSON_OBJECT;
+		INIT_LIST_HEAD(&child->children);
+		json_add_string_field(child, "name", field->name);
+		json_add_string_field(child, "value", field->value);
+		list_add_tail(&child->siblings, &array->children);
+	}
+	list_add_tail(&array->siblings, &obj->children);
+}
+
 static void json_free_account_fields(struct json_field *obj)
 {
 	struct json_field *field, *tmp;
 
 	list_for_each_entry_safe(field, tmp, &obj->children, siblings) {
+		if (field->type != JSON_STRING)
+			json_free_account_fields(field);
 		free(field);
 	}
 }
 
 void json_format_account_list(struct list_head *accounts)
 {
-	struct account *account;
+	struct account *account, *expansion, *tmp_account;
 	struct json_field *child, *tmp;
+	LIST_HEAD(expansions);
 	struct json_field array = {
 		.type = JSON_ARRAY
 	};
@@ -216,6 +244,13 @@ void json_format_account_list(struct list_head *accounts)
 		INIT_LIST_HEAD(&object->children);
 
 		account_to_json_field(account, object);
+		/* secure note fields live in the note text; keep the expansion until printed */
+		expansion = notes_expand(account);
+		if (expansion) {
+			list_add_tail(&expansion->list, &expansions);
+			fields_to_json_field(&expansion->field_head, object);
+		} else
+			fields_to_json_field(&account->field_head, object);
 		list_add_tail(&object->siblings, &array.children);
 	}
 	json_format(&array, 0, true);
@@ -224,4 +259,6 @@ void json_format_account_list(struct list_head *accounts)
 		json_free_account_fields(child);
 		free(child);
 	}
+	list_for_each_entry_safe(expansion, tmp_account, &expansions, list)
+		account_free(expansion);
 }
