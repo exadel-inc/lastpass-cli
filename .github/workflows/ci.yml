@@ -1,0 +1,68 @@
+# Build and test on every push and pull request.
+#
+# This is the upstream .travis.yml logic (os x compiler matrix, `make && make test`)
+# ported to GitHub-hosted runners. Travis is no longer connected to this repository,
+# so nothing validated the tree before this workflow existed.
+#
+# Self-contained by design: the test binary links test/http_mock.c, so the suite needs
+# no network access, no LastPass account, and no secrets.
+
+name: CI
+
+on:
+  # Only master on push: a branch with an open PR would otherwise run the whole
+  # matrix twice, once for push and once for pull_request.
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} / ${{ matrix.compiler }}
+    runs-on: ${{ matrix.os }}
+    # The suite runs in seconds; a hang means a test is looping (the login-retry test
+    # has no timeout of its own) and should fail fast rather than burn the 6h default.
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Mirrors the upstream Travis matrix. On macOS "gcc" is a clang shim, which was
+        # equally true on Travis, so the four jobs match what upstream intended to cover.
+        os: [ubuntu-latest, macos-latest]
+        compiler: [gcc, clang]
+
+    env:
+      CC: ${{ matrix.compiler }}
+      # ctest is quiet by default; surface the failing test's output in the log
+      CTEST_OUTPUT_ON_FAILURE: 1
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get install -y cmake pkg-config libxml2-dev libssl-dev libcurl4-openssl-dev
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install cmake pkg-config libxml2 openssl@3
+
+      - name: Point CMake at Homebrew OpenSSL
+        if: runner.os == 'macOS'
+        # macOS ships no OpenSSL headers; find_package(OpenSSL REQUIRED) needs the brew prefix
+        run: echo "OPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make
+
+      - name: Test
+        run: make test
