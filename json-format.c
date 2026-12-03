@@ -44,10 +44,10 @@ static void json_format(struct json_field *field, int level, bool is_last);
 
 static void print_json_quoted_string(const char *str)
 {
-	const char *ptr = NULL;
+	const unsigned char *ptr = NULL;
 
 	putchar ('"');
-	for (ptr = str; *ptr; ptr++) {
+	for (ptr = (const unsigned char *)str; *ptr; ptr++) {
 		/* escape some characters according to http://www.ietf.org/rfc/rfc4627.txt */
 		switch (*ptr) {
 		case '\b': putchar('\\'); putchar('b'); break;
