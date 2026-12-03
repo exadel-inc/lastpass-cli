@@ -46,6 +46,8 @@
 #include "terminal.h"
 #include <getopt.h>
 
+#define MAX_LOGIN_ATTEMPTS 3
+
 int cmd_login(int argc, char **argv)
 {
 	static struct option long_options[] = {
@@ -64,6 +66,7 @@ int cmd_login(int argc, char **argv)
 	_cleanup_free_ char *error = NULL;
 	_cleanup_free_ char *password = NULL;
 	int iterations;
+	int attempts = 0;
 	struct session *session;
 	unsigned char key[KDF_HASH_LEN];
 	char hex[KDF_HEX_LEN];
@@ -111,7 +114,11 @@ int cmd_login(int argc, char **argv)
 		free(error);
 		error = NULL;
 		session = lastpass_login(username, hex, key, iterations, &error, trust);
-	} while (!session_is_valid(session));
+	} while (!session_is_valid(session) && ++attempts < MAX_LOGIN_ATTEMPTS);
+
+	/* Retrying forever never succeeds when an askpass helper repeats the same password or the server is rate limiting us. */
+	if (!session_is_valid(session))
+		die("%s", error ? error : "Failed to enter correct password.");
 
 	config_unlink("plaintext_key");
 	if (plaintext_key)
