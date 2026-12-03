@@ -170,9 +170,11 @@ static char *upload_queue_next_entry(unsigned const char key[KDF_HASH_LEN], char
 	_cleanup_free_ char *pidstr = NULL;
 	pid_t pid;
 	char *result, *p;
-	DIR *dir = opendir(base_path);
+	DIR *dir;
 	struct dirent *entry;
 
+again:
+	dir = opendir(base_path);
 	if (!dir)
 		return NULL;
 	while ((entry = readdir(dir))) {
@@ -227,8 +229,17 @@ static char *upload_queue_next_entry(unsigned const char key[KDF_HASH_LEN], char
 		/* could not decrypt: drop this file */
 		lpass_log(LOG_DEBUG, "UQ: unable to decrypt job %s\n", *name);
 		upload_queue_drop(*name);
+		/* make sure the job is gone even if the rename failed */
+		config_unlink(*name);
 		config_unlink(*lock);
-		return NULL;
+		free(*name);
+		free(*lock);
+		free(pidstr);
+		pidstr = NULL;
+		free(smallest_name);
+		smallest_name = NULL;
+		smallest = ULLONG_MAX;
+		goto again;
 	}
 	return result;
 }

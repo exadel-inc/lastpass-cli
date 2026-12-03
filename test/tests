@@ -308,6 +308,21 @@ function test_add_account_gcm_write_off
 	)
 }
 
+function test_upload_skips_undecryptable_jobs
+{
+	(
+		use_absolute_home
+		login || exit 1
+		mkdir -p $LPASS_HOME/upload-queue
+		echo garbage > $LPASS_HOME/upload-queue/1
+		echo garbage > $LPASS_HOME/upload-queue/2
+		lpass sync >/dev/null 2>&1
+		assertz $? || exit 1
+		assert_str_eq "$(ls $LPASS_HOME/upload-queue)" "" || exit 1
+		assert_str_eq "$(ls $LPASS_HOME/upload-fail)" "$(printf '1\n2')"
+	)
+}
+
 function test_show_gcm_tampered
 {
 	LPASS_TEST_GCM_TAMPERED=1 login || return 1
