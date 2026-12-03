@@ -227,6 +227,23 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_show_clip_x11_skips_wl_copy
+{
+	login || return 1
+	local bin=$(mktemp -d)
+	printf '#!/bin/sh\ncat > "%s/wl-copy.out"\n' "$bin" > "$bin/wl-copy"
+	printf '#!/bin/sh\ncat > "%s/xclip.out"\n' "$bin" > "$bin/xclip"
+	chmod +x "$bin/wl-copy" "$bin/xclip"
+	(unset WAYLAND_DISPLAY LPASS_CLIPBOARD_COMMAND; PATH="$bin:$PATH" lpass show --sync=no --clip --password test-account)
+	local ret=$?
+	local xclip=$(cat "$bin/xclip.out" 2>/dev/null)
+	local wl=$([[ -e "$bin/wl-copy.out" ]] && echo used)
+	rm -rf "$bin"
+	assertz $ret || return 1
+	assert_str_eq "" "$wl" || return 1
+	assert_str_eq "test-account-password" "$xclip"
+}
+
 function test_show_gcm
 {
 	login || return 1
