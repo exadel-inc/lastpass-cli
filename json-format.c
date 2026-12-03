@@ -34,6 +34,7 @@
  * See LICENSE.OpenSSL for more details regarding this exception.
  */
 #include "blob.h"
+#include <string.h>
 #include "util.h"
 #include "list.h"
 #include "json-format.h"
@@ -171,7 +172,27 @@ void json_add_string_field(struct json_field *object,
 }
 
 static
-void account_to_json_field(struct account *account, struct json_field *obj)
+struct json_field *json_add_container(struct json_field *parent,
+				      const char *name, enum json_field_type type)
+{
+	struct json_field *field = xmalloc(sizeof(struct json_field));
+	field->name = name;
+	field->type = type;
+	INIT_LIST_HEAD(&field->children);
+
+	list_add_tail(&field->siblings, &parent->children);
+	return field;
+}
+
+/*
+ * Custom fields go in a "fields" array, omitted when empty: for a secure
+ * note they are the fields parsed from its note, as text mode shows them,
+ * for a site the account's own fields.  The other keys stay as they were,
+ * so existing consumers see the same output.
+ */
+static
+void account_to_json_field(struct account *account, struct account *fields,
+			   struct json_field *obj)
 {
 	obj->name = NULL;
 	obj->type = JSON_OBJECT;
@@ -189,13 +210,31 @@ void account_to_json_field(struct account *account, struct json_field *obj)
 	json_add_string_field(obj, "group", account->group);
 	json_add_string_field(obj, "url", account->url);
 	json_add_string_field(obj, "note", account->note);
+
+	if (list_empty(&fields->field_head))
+		return;
+
+	struct json_field *array = json_add_container(obj, "fields", JSON_ARRAY);
+	struct field *field;
+	list_for_each_entry(field, &fields->field_head, list) {
+		struct json_field *entry = json_add_container(array, NULL, JSON_OBJECT);
+		json_add_string_field(entry, "name", field->name);
+		json_add_string_field(entry, "type", field->type);
+		json_add_string_field(entry, "value", field->value);
+		if (!strcmp(field->type, "checkbox") || !strcmp(field->type, "radio"))
+			json_add_string_field(entry, "checked", field->checked ? "true" : "false");
+	}
 }
 
-static void json_free_account_fields(struct json_field *obj)
+static void json_free(struct json_field *obj)
 {
 	struct json_field *field, *tmp;
 
+	if (obj->type == JSON_STRING)
+		return;
+
 	list_for_each_entry_safe(field, tmp, &obj->children, siblings) {
+		json_free(field);
 		free(field);
 	}
 }
@@ -203,25 +242,25 @@ static void json_free_account_fields(struct json_field *obj)
 void json_format_account_list(struct list_head *accounts)
 {
 	struct account *account;
-	struct json_field *child, *tmp;
+	struct account *expansion, *tmp;
 	struct json_field array = {
 		.type = JSON_ARRAY
 	};
+	LIST_HEAD(expansions);
 	INIT_LIST_HEAD(&array.children);
 
 	list_for_each_entry(account, accounts, match_list) {
-		struct json_field *object = xmalloc(sizeof(*object));
-		object->name = NULL;
-		object->type = JSON_OBJECT;
-		INIT_LIST_HEAD(&object->children);
+		struct json_field *object = json_add_container(&array, NULL, JSON_OBJECT);
 
-		account_to_json_field(account, object);
-		list_add_tail(&object->siblings, &array.children);
+		expansion = notes_expand(account);
+		if (expansion)
+			list_add_tail(&expansion->list, &expansions);
+
+		account_to_json_field(account, expansion ? expansion : account, object);
 	}
 	json_format(&array, 0, true);
 
-	list_for_each_entry_safe(child, tmp, &array.children, siblings) {
-		json_free_account_fields(child);
-		free(child);
-	}
+	json_free(&array);
+	list_for_each_entry_safe(expansion, tmp, &expansions, list)
+		account_free(expansion);
 }

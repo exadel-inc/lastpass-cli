@@ -149,7 +149,11 @@ time.  The '-u' option may be passed to show the last use (last touch) time
 instead, if available. Both times are in GMT.
 
 Passing '--json' to 'show' will generate json output instead of
-human-readable text.
+human-readable text. Custom fields are listed in a 'fields' array of
+objects with 'name', 'type' and 'value' keys (and 'checked' for checkbox
+and radio fields); for secure notes these are the fields parsed from the
+note, as shown by the text output. The array is omitted when there are
+no fields.
 
 In addition to using the built-in formats, both 'show' and 'ls' subcommands
 support printf-style format strings by using the '--format' option with
