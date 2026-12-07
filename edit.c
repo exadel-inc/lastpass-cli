@@ -335,13 +335,40 @@ static void parse_account_file(FILE *input, enum note_type note_type,
 	list_add_tail(&current->list, list_head);
 }
 
+static bool parsed_has_name(struct list_head *fields, const char *name)
+{
+	struct parsed_name_value *entry;
+
+	list_for_each_entry(entry, fields, list) {
+		if (!strcmp(entry->name, name))
+			return true;
+	}
+	return false;
+}
+
+/*
+ * remove_missing: drop fields whose line the user deleted.  Only set when
+ * the input is the full file we wrote; piped non-interactive input may
+ * carry just the values to change.
+ */
 static void read_account_file(FILE *input, struct account *account,
+			      bool remove_missing,
 			      unsigned char key[KDF_HASH_LEN], const struct feature_flag *feature_flag)
 {
 	LIST_HEAD(fields);
 	struct parsed_name_value *entry, *tmp;
+	struct field *field, *field_tmp;
 
 	parse_account_file(input, get_note_type(account), &fields);
+
+	if (remove_missing) {
+		list_for_each_entry_safe(field, field_tmp, &account->field_head, list) {
+			if (!parsed_has_name(&fields, field->name)) {
+				list_del(&field->list);
+				field_free(field);
+			}
+		}
+	}
 
 	list_for_each_entry_safe(entry, tmp, &fields, list) {
 		assign_account_value(account, entry->name, entry->value,
@@ -577,7 +604,8 @@ int edit_account(struct session *session,
 		if (ret)
 			die_unlink_errno("fread(tmpfile)", tmppath, tmpdir);
 	} else if (choice == EDIT_ANY) {
-		read_account_file(tmpfile, editable, key, &session->feature_flag);
+		read_account_file(tmpfile, editable, !non_interactive,
+				  key, &session->feature_flag);
 		value = NULL;
 	} else {
 		ret = read_file_buf(tmpfile, &value, &len);
