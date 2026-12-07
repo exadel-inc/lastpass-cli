@@ -246,12 +246,18 @@ out_free_params:
 	free(params.argv);
 }
 
-unsigned long long lastpass_get_blob_version(struct session *session, unsigned const char key[KDF_HASH_LEN])
+unsigned long long lastpass_get_blob_version(struct session *session, unsigned const char key[KDF_HASH_LEN], bool *offline)
 {
 	_cleanup_free_ char *reply = NULL;
 	unsigned long long version;
+	char *argv[] = { "method", "cli", NULL };
+	int ret;
+	long http_code;
 
-	reply = http_post_lastpass("login_check.php", session, NULL, "method", "cli", NULL);
+	reply = http_post_lastpass_v_noexit(NULL, "login_check.php", session, NULL, argv, &ret, &http_code);
+	*offline = ret != CURLE_OK && ret != CURLE_ABORTED_BY_CALLBACK;
+	if (*offline)
+		warning_msg("Could not check for vault updates (%s); using local cache. Pass --sync=no to skip this check.", curl_easy_strerror(ret));
 	if (!reply)
 		return 0;
 	version = xml_login_check(reply, session);

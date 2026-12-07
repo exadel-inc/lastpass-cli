@@ -336,6 +336,21 @@ function test_show_gcm_tampered_sync_once
 	assert_str_eq "$count" "1" "tag failure reported once after sync"
 }
 
+function test_ls_offline_uses_local_cache
+{
+	login || return 1
+	local err out status
+	err="$(mktemp)"
+	out=$(LPASS_TEST_OFFLINE=1 lpass ls --sync=now 2>$err)
+	status=$?
+	grep -q "using local cache" $err
+	local warned=$?
+	rm -f $err
+	assertz $status || return 1
+	assert_str_eq "$(echo "$out" | grep -c test-account)" "1" "lists cached accounts" || return 1
+	assertz $warned "missing offline warning"
+}
+
 # runs lpass, sets $out, $err and $status
 function lpass_capture
 {

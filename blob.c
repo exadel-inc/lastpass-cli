@@ -999,12 +999,15 @@ static struct blob *blob_get_latest(struct session *session, const unsigned char
 	_cleanup_free_ unsigned char *raw = NULL;
 	struct blob *local;
 	unsigned long long remote_version;
+	bool offline;
 	size_t len = config_read_encrypted_buffer("blob", &raw, key);
 
 	if (!raw)
 		return lastpass_get_blob(session, key);
 
-	remote_version = lastpass_get_blob_version(session, key);
+	remote_version = lastpass_get_blob_version(session, key, &offline);
+	if (offline)
+		return blob_parse(raw, len, key, &session->private_key);
 	if (remote_version == 0)
 		return NULL;
 	if (remote_version > blob_peek_version(raw, len))

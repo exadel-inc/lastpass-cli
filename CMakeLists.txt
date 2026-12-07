@@ -164,6 +164,7 @@ add_test(test_add_account_gcm_write ${CMAKE_SOURCE_DIR}/test/tests test_add_acco
 add_test(test_add_account_gcm_write_off ${CMAKE_SOURCE_DIR}/test/tests test_add_account_gcm_write_off)
 add_test(test_show_gcm_tampered ${CMAKE_SOURCE_DIR}/test/tests test_show_gcm_tampered)
 add_test(test_show_gcm_tampered_sync_once ${CMAKE_SOURCE_DIR}/test/tests test_show_gcm_tampered_sync_once)
+add_test(test_ls_offline_uses_local_cache ${CMAKE_SOURCE_DIR}/test/tests test_ls_offline_uses_local_cache)
 add_test(test_show_gcm_tampered_password_fails ${CMAKE_SOURCE_DIR}/test/tests test_show_gcm_tampered_password_fails)
 add_test(test_show_gcm_tampered_all_fails ${CMAKE_SOURCE_DIR}/test/tests test_show_gcm_tampered_all_fails)
 add_test(test_show_gcm_tampered_json_fails ${CMAKE_SOURCE_DIR}/test/tests test_show_gcm_tampered_json_fails)
