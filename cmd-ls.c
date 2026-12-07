@@ -38,6 +38,7 @@
 #include "config.h"
 #include "terminal.h"
 #include "format.h"
+#include "json-format.h"
 #include "kdf.h"
 #include <getopt.h>
 #include <stdio.h>
@@ -228,6 +229,7 @@ int cmd_ls(int argc, char **argv)
 		{"color", required_argument, NULL, 'C'},
 		{"format", required_argument, NULL, 'f'},
 		{"long", no_argument, NULL, 'l'},
+		{"json", no_argument, NULL, 'j'},
 		{0, 0, 0, 0}
 	};
 	int option;
@@ -240,6 +242,8 @@ int cmd_ls(int argc, char **argv)
 	enum blobsync sync = BLOB_SYNC_AUTO;
 	enum color_mode cmode = COLOR_MODE_AUTO;
 	bool print_tree;
+	bool json = false;
+	LIST_HEAD(matches);
 	struct account *account;
 	_cleanup_free_ struct account **account_array = NULL;
 	int i, num_accounts;
@@ -247,7 +251,7 @@ int cmd_ls(int argc, char **argv)
 
 	struct share *share;
 
-	while ((option = getopt_long(argc, argv, "lmu", long_options, &option_index)) != -1) {
+	while ((option = getopt_long(argc, argv, "lmuj", long_options, &option_index)) != -1) {
 		switch (option) {
 			case 'S':
 				sync = parse_sync_string(optarg);
@@ -260,6 +264,9 @@ int cmd_ls(int argc, char **argv)
 				break;
 			case 'l':
 				long_listing = true;
+				break;
+			case 'j':
+				json = true;
 				break;
 			case 'm':
 				show_mtime = true;
@@ -354,6 +361,11 @@ int cmd_ls(int argc, char **argv)
 				continue;
 		}
 
+		if (json) {
+			list_add_tail(&account->match_list, &matches);
+			continue;
+		}
+
 		fullname = get_display_fullname(account);
 
 		if (print_tree)
@@ -368,7 +380,9 @@ int cmd_ls(int argc, char **argv)
 		}
 		free(fullname);
 	}
-	if (print_tree)
+	if (json)
+		json_format_ls_list(&matches);
+	else if (print_tree)
 		print_node(root, fmt_str, 0);
 
 	free_node(root);

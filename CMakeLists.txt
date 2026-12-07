@@ -178,6 +178,7 @@ add_test(test_show_json ${CMAKE_SOURCE_DIR}/test/tests test_show_json)
 add_test(test_show_note ${CMAKE_SOURCE_DIR}/test/tests test_show_note)
 add_test(test_show_reprompt ${CMAKE_SOURCE_DIR}/test/tests test_show_reprompt)
 add_test(test_ls ${CMAKE_SOURCE_DIR}/test/tests test_ls)
+add_test(test_ls_json ${CMAKE_SOURCE_DIR}/test/tests test_ls_json)
 add_test(test_export ${CMAKE_SOURCE_DIR}/test/tests test_export)
 add_test(test_export_extended ${CMAKE_SOURCE_DIR}/test/tests test_export_extended)
 

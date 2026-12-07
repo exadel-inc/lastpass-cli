@@ -40,6 +40,7 @@ _lpass() {
                   '(-l --long)'{-l,--long}'[Also list the last modification time and username]' \
                   '-u[List username]' \
                   '-m[List modification time]' \
+                  '(-j --json)'{-j,--json}'[Print JSON output]' \
                   '--format=[Format output with printf-style placeholders]'
       				  _lpass_complete_groups
                 has_color=1
