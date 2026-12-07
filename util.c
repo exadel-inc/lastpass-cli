@@ -33,7 +33,7 @@
  *
  * See LICENSE.OpenSSL for more details regarding this exception.
  *
- * reallocarray is:
+ * The overflow check in xreallocarray is from reallocarray, which is:
  *     Copyright (c) 2008 Otto Moerbeek <otto@drijf.net>.
  * strlcpy and strlcat are:
  *     Copyright (c) 1998 Todd C. Miller <Todd.Miller@courtesan.com>.
@@ -261,25 +261,14 @@ void *xrealloc(void *ptr, size_t size)
 		return ret;
 	die_errno("realloc(%p, %zu)", ptr, size);
 }
-void *reallocarray(void *optr, size_t nmemb, size_t size)
+void *xreallocarray(void *ptr, size_t nmemb, size_t size)
 {
-	if (!size || !nmemb) {
-		errno = ENOMEM;
-		return NULL;
-	}
 	if ((nmemb >= MUL_NO_OVERFLOW || size >= MUL_NO_OVERFLOW) &&
 	    nmemb > 0 && SIZE_MAX / nmemb < size) {
 		errno = ENOMEM;
-		return NULL;
+		die_errno("reallocarray(%p, %zu, %zu)", ptr, nmemb, size);
 	}
-	return realloc(optr, size * nmemb);
-}
-void *xreallocarray(void *ptr, size_t nmemb, size_t size)
-{
-	void *ret = reallocarray(ptr, nmemb, size);
-	if (likely(ret))
-		return ret;
-	die_errno("reallocarray(%p, %zu, %zu)", ptr, nmemb, size);
+	return xrealloc(ptr, nmemb * size);
 }
 
 void *xstrdup(const char *str)
