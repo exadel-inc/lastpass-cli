@@ -94,17 +94,30 @@ static void print_csv_cell(const char *cell, bool is_last)
 		printf(",");
 }
 
-void print_csv_field(struct account *account, const char *field_name,
-		     bool is_last)
+static struct field *find_form_field(struct account *account, const char *name)
+{
+	struct field *field;
+
+	list_for_each_entry(field, &account->field_head, list) {
+		if (!strcmp(field->name, name))
+			return field;
+	}
+	return NULL;
+}
+
+/* returns the form field printed, NULL for a built-in column */
+static struct field *print_csv_field(struct account *account, const char *field_name,
+				     bool is_last)
 {
 	_cleanup_free_ char *share_group = NULL;
+	struct field *form_field;
 	char *groupname = account->group;
 
 #define OUTPUT_FIELD(name, value, is_last) \
 	do { \
 		if (!strcmp(field_name, name)) { \
 			print_csv_cell(value, is_last); \
-			return; \
+			return NULL; \
 		} \
 	} while(0)
 
@@ -133,11 +146,12 @@ void print_csv_field(struct account *account, const char *field_name,
 			groupname = share_group;
 		}
 		print_csv_cell(groupname, is_last);
-		return;
+		return NULL;
 	}
 
-	/* unknown field, just return empty string */
-	print_csv_cell("", is_last);
+	form_field = find_form_field(account, field_name);
+	print_csv_cell(form_field ? form_field->value : "", is_last);
+	return form_field;
 }
 
 /* once per undecrypted field of the account, however many columns derive from it */
@@ -201,6 +215,7 @@ int cmd_export(int argc, char **argv)
 	struct session *session = NULL;
 	struct blob *blob = NULL;
 	struct field_selection *field_sel, *tmp;
+	size_t field_count = 0;
 	int status = 0;
 
 	init_all(sync, key, &session, &blob);
@@ -222,6 +237,7 @@ int cmd_export(int argc, char **argv)
 
 	/* header */
 	list_for_each_entry(field_sel, &field_list, list) {
+		field_count++;
 		print_csv_cell(field_sel->name, field_sel == last_entry);
 	}
 
@@ -232,14 +248,16 @@ int cmd_export(int argc, char **argv)
 		if (!strcmp(account->url, "http://group"))
 			continue;
 
-		const char *reported[6];
+		const char *reported[field_count];
 		size_t reported_count = 0;
 
 		list_for_each_entry(field_sel, &field_list, list) {
 			/* the cell stays empty, it does not hold the value */
 			const char *undecrypted = account_field_undecrypted(account, field_sel->name);
+			struct field *form_field = print_csv_field(account, field_sel->name, field_sel == last_entry);
 
-			print_csv_field(account, field_sel->name, field_sel == last_entry);
+			if (form_field && form_field->value_undecrypted)
+				undecrypted = form_field->name;
 			if (undecrypted) {
 				report_once(account, undecrypted, reported, &reported_count);
 				status = 1;

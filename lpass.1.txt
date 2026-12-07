@@ -211,6 +211,10 @@ following fields:
   id, url, username, password, extra, name, fav, id, grouping, group,
   fullname, last_touch, last_modified_gmt, attachpresent
 
+Any other name selects the form field of that name (as listed by 'show'),
+for example '--fields=name,username,password,PIN'; the cell is empty for
+accounts without such a field.
+
 For each account field that cannot be decrypted, 'export' prints one error to
 standard error (not one per column built from it), leaves those CSV cells empty
 and exits with status 1.

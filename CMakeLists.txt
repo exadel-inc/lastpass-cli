@@ -180,6 +180,7 @@ add_test(test_show_reprompt ${CMAKE_SOURCE_DIR}/test/tests test_show_reprompt)
 add_test(test_ls ${CMAKE_SOURCE_DIR}/test/tests test_ls)
 add_test(test_export ${CMAKE_SOURCE_DIR}/test/tests test_export)
 add_test(test_export_extended ${CMAKE_SOURCE_DIR}/test/tests test_export_extended)
+add_test(test_export_form_field ${CMAKE_SOURCE_DIR}/test/tests test_export_form_field)
 
 add_custom_target(doc-man DEPENDS lpass.1)
 add_custom_target(doc-html DEPENDS lpass.1.html)
