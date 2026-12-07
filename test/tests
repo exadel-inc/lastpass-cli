@@ -539,6 +539,20 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_ls_note_type
+{
+	login || return 1
+	read -r -d '' expected <<__EOM__
+0001,
+0005,
+0002,Server
+0003,
+0004,Server
+__EOM__
+	local out=$(lpass ls --sync=no --format='%ai,%at')
+	assert_str_eq "$expected" "$out"
+}
+
 function test_export_extended
 {
 	login || return 1
