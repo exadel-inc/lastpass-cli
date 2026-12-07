@@ -74,7 +74,8 @@ _lpass() {
                   '(-c --clip)'{-c,--clip}'[Copy output to clipboard]' \
                   '--username=[USERNAME]' \
                   '--url=[URL]' \
-                  '--no-symbols[Do not use symbols]'
+                  '--no-symbols[Do not use symbols]' \
+                  '--no-save[Print the password without saving it]'
                 has_sync=1
             ;;
             status)

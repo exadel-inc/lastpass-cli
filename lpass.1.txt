@@ -30,6 +30,7 @@ several subcommands:
  lpass *add* [--sync=auto|now|no] [--non-interactive] {--name|--username, -u|--password, -p|--url|--notes|--field=FIELD|--note-type=NOTETYPE} [--color=auto|never|always] {NAME|UNIQUEID}
  lpass *edit* [--sync=auto|now|no] [--non-interactive] {--name|--username, -u|--password, -p|--url|--notes|--field=FIELD} [--color=auto|never|always] {NAME|UNIQUEID}
  lpass *generate* [--sync=auto|now|no] [--clip, -c] [--username=USERNAME] [--url=URL] [--no-symbols] [--color=auto|never|always] {NAME|UNIQUEID} LENGTH
+ lpass *generate* --no-save [--clip, -c] [--no-symbols] LENGTH
  lpass *duplicate* [--sync=auto|now|no] [--color=auto|never|always] {UNIQUENAME|UNIQUEID}
  lpass *rm* [--sync=auto|now|no] [--color=auto|never|always] {UNIQUENAME|UNIQUEID}
  lpass *status* [--quiet, -q] [--color=auto|never|always]
@@ -189,7 +190,8 @@ configuration.
 
 The 'generate' subcommand will create a randomly generated password for the
 chosen key name, and optionally add a url and username while inserting the
-generated password.
+generated password. With '--no-save', the password is only printed (or copied
+with '--clip'); no entry is created or changed and no login is required.
 
 The 'rm' command will remove the specified entry, and the 'duplicate' command
 will create a duplicate entry of the one specified, but with a different 'ID'.

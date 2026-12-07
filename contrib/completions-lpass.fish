@@ -155,6 +155,11 @@ complete -f -c lpass -n '__lpass_using_command generate' \
     -l no-symbols \
     -d 'No symbols'
 
+# --no-save
+complete -f -c lpass -n '__lpass_using_command generate' \
+    -l no-save \
+    -d 'Print the password without saving it'
+
 # --note-type=NOTETYPE
 complete -f -c lpass -n '__lpass_using_command add' \
     -r -l note-type \
