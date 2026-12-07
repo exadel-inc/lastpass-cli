@@ -272,6 +272,13 @@ char *http_post_lastpass_v(const char *server, const char *page, const struct se
 	result = http_post_lastpass_v_noexit(server, page, session, final_len,
 					     argv, &ret, &http_code);
 
+	/*
+	 * The server rejects requests with an HTTP error when the account needs
+	 * attention on the website (e.g. an expired master password), even though
+	 * login itself succeeds, so point the user there.
+	 */
+	if (ret == HTTP_ERROR_CODE)
+		die("Server returned HTTP %ld for %s. Log in to the LastPass website to check whether your master password has expired or another action is required.", http_code, page);
 	if (ret != CURLE_OK && ret != CURLE_ABORTED_BY_CALLBACK)
 		die("%s.", curl_easy_strerror(ret));
 
