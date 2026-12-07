@@ -214,6 +214,16 @@ function test_generate
 	assert_eq ${#newpw} 30
 }
 
+function test_generate_no_save
+{
+	local pw=$(lpass generate --no-save --no-symbols 25) || return 1
+	assert_eq ${#pw} 25 || return 1
+	[[ $pw =~ ^[a-zA-Z0-9]+$ ]] || return 1
+	lpass generate --no-save test-generate 25 >/dev/null 2>&1 && return 1
+	lpass generate --no-save --username=u 25 >/dev/null 2>&1 && return 1
+	return 0
+}
+
 function test_show
 {
 	login || return 1

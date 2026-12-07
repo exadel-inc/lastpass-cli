@@ -59,6 +59,7 @@ int cmd_generate(int argc, char **argv)
 		{"url", required_argument, NULL, 'L'},
 		{"no-symbols", no_argument, NULL, 'X'},
 		{"clip", no_argument, NULL, 'c'},
+		{"no-save", no_argument, NULL, 'N'},
 		{0, 0, 0, 0}
 	};
 	int option;
@@ -73,6 +74,7 @@ int cmd_generate(int argc, char **argv)
 	struct account *new = NULL, *found;
 	struct account *notes_expansion, *notes_collapsed = NULL;
 	bool clip = false;
+	bool no_save = false;
 
 	while ((option = getopt_long(argc, argv, "c", long_options, &option_index)) != -1) {
 		switch (option) {
@@ -91,24 +93,34 @@ int cmd_generate(int argc, char **argv)
 			case 'c':
 				clip = true;
 				break;
+			case 'N':
+				no_save = true;
+				break;
 			case '?':
 			default:
 				die_usage(cmd_generate_usage);
 		}
 	}
 
-	if (argc - optind != 2)
+	if (no_save ? (argc - optind != 1 || username || url) : argc - optind != 2)
 		die_usage(cmd_generate_usage);
-	name = argv[optind];
-	length = strtoul(argv[optind + 1], NULL, 10);
+	name = no_save ? NULL : argv[optind];
+	length = strtoul(argv[argc - 1], NULL, 10);
 	if (!length)
 		die_usage(cmd_generate_usage);
-
-	init_all(sync, key, &session, &blob);
 
 	password = xcalloc(length + 1, 1);
 	for (size_t i = 0; i < length; ++i)
 		password[i] = chars[range_rand(0, no_symbols ? NICE_CHARS_LEN : ALL_CHARS_LEN)];
+
+	if (no_save) {
+		if (clip)
+			clipboard_open();
+		printf("%s\n", password);
+		return 0;
+	}
+
+	init_all(sync, key, &session, &blob);
 
 	found = find_unique_account(blob, name);
 	if (found) {
