@@ -293,6 +293,13 @@ output is not a tty (for example, when passed to a pipe or file).  If 'always'
 is used, colors are produced regardless of the output detection.  If 'never'
 is used, no color escape sequences are emitted.
 
+The colors themselves may be changed with the 'LPASS_COLORS' environment
+variable, a colon-separated list of 'COLOR=SGR' entries, where 'COLOR' is one
+of 'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white' or
+'default', and 'SGR' is the ANSI SGR parameter string (digits and ';') to emit
+in its place.  For example, 'LPASS_COLORS=cyan=1;35:blue=94' shows account
+names in bold magenta and groups in bright blue.
+
 Configuration
 ~~~~~~~~~~~~~
 'lpass' stores configuration in the following locations, in descending
@@ -346,6 +353,7 @@ in the section above:
 * 'LPASS_DISABLE_PINENTRY'
 * 'LPASS_ASKPASS'
 * 'LPASS_CLIPBOARD_COMMAND'
+* 'LPASS_COLORS'
 
 EXAMPLES
 --------

@@ -43,14 +43,70 @@
 
 static enum color_mode color_mode = COLOR_MODE_AUTO;
 
+/* indexed by the digit in TERMINAL_FG_* ("\x1b[3<digit>m") */
+static const char *color_names[] = {
+	"black", "red", "green", "yellow", "blue",
+	"magenta", "cyan", "white", NULL, "default"
+};
+
+/*
+ * Look up the SGR override for a foreground color in LPASS_COLORS,
+ * e.g. "cyan=1;35:blue=94".
+ */
+static bool color_override(const char *colors, char digit,
+			   const char **sgr, size_t *sgr_len)
+{
+	const char *name = color_names[digit - '0'];
+	size_t name_len, len;
+
+	if (!name)
+		return false;
+	name_len = strlen(name);
+
+	for (; *colors; colors += len + !!colors[len]) {
+		len = strcspn(colors, ":");
+		if (len <= name_len + 1 || strncmp(colors, name, name_len) ||
+		    colors[name_len] != '=')
+			continue;
+		*sgr = colors + name_len + 1;
+		*sgr_len = len - name_len - 1;
+		if (strspn(*sgr, "0123456789;") >= *sgr_len)
+			return true;
+	}
+	return false;
+}
+
+static void print_colors(FILE *file, const char *str, const char *colors)
+{
+	const char *sgr;
+	size_t sgr_len;
+
+	while (*str) {
+		if (!strncmp(str, "\x1b[3", 3) && isdigit((unsigned char)str[3]) &&
+		    str[4] == 'm' && color_override(colors, str[3], &sgr, &sgr_len)) {
+			fprintf(file, "\x1b[%.*sm", (int)sgr_len, sgr);
+			str += 5;
+		} else {
+			fputc(*str++, file);
+		}
+	}
+}
+
 static void filter_ansi(FILE *file, const char *fmt, va_list args)
 {
 	_cleanup_free_ char *str = NULL;
+	const char *colors;
 	size_t len, i, j;
 
 	if (color_mode == COLOR_MODE_ALWAYS ||
 	    (color_mode == COLOR_MODE_AUTO && isatty(fileno(file)))) {
-		vfprintf(file, fmt, args);
+		colors = getenv("LPASS_COLORS");
+		if (!colors || !*colors) {
+			vfprintf(file, fmt, args);
+			return;
+		}
+		xvasprintf(&str, fmt, args);
+		print_colors(file, str, colors);
 		return;
 	}
 

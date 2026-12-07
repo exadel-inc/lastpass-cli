@@ -518,6 +518,14 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_colors
+{
+	login || return 1
+	local out=$(LPASS_COLORS='cyan=1;35:blue=94:green=x' lpass show --sync=no --color=always 0001 | head -1)
+	local expected=$'\x1b[1;35m\x1b[0m\x1b[94mtest-group/\x1b[1mtest-account\x1b[0m\x1b[32m'
+	assert_str_eq "$expected" "${out%% \[id*}"
+}
+
 function test_export
 {
 	login || return 1
