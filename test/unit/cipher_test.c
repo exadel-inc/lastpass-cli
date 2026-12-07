@@ -49,6 +49,7 @@
 #include "../../config.h"
 #include "../../endpoints.h"
 #include "../../feature-flag.h"
+#include "../../json-format.h"
 #include "../../session.h"
 #include "../../util.h"
 #include "../../xml.h"
@@ -1318,6 +1319,62 @@ static void test_private_key_reports_gcm_failure(void)
 	CHECK(strstr(log, GCM_FAILED ": private key") != NULL);
 }
 
+static void test_json_attachments(void)
+{
+	struct account *account = new_account();
+	struct attach *bad = new0(struct attach, 1), *good = new0(struct attach, 1);
+	struct list_head matches;
+	_cleanup_free_ char *out = NULL;
+	_cleanup_free_ char *path = config_path("stdout-capture");
+	int saved_stdout, fd;
+
+	account->id = xstrdup("0042");
+	bytes_to_hex(key, &account->attachkey, KDF_HASH_LEN);
+	good->id = xstrdup("7");
+	good->size = xstrdup("100");
+	good->filename = encrypt_and_base64("id_rsa.pub", key, CIPHER_AES_CBC);
+	list_add_tail(&good->list, &account->attach_head);
+	/* a non-numeric size from the server must not be printed bare */
+	bad->id = xstrdup("8");
+	bad->size = xstrdup("1,0");
+	bad->filename = xstrdup("");
+	list_add_tail(&bad->list, &account->attach_head);
+	INIT_LIST_HEAD(&matches);
+	list_add_tail(&account->match_list, &matches);
+
+	fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+	CHECK(fd >= 0);
+	fflush(stdout);
+	saved_stdout = dup(STDOUT_FILENO);
+	dup2(fd, STDOUT_FILENO);
+	close(fd);
+	json_format_account_list(&matches);
+	fflush(stdout);
+	dup2(saved_stdout, STDOUT_FILENO);
+	close(saved_stdout);
+	out = config_read_string("stdout-capture");
+	config_unlink("stdout-capture");
+
+	CHECK(str_eq(out,
+		"[\n"
+		"  {\n"
+		"    \"id\": \"0042\",\n"
+		"    \"attachments\": [\n"
+		"      {\n"
+		"        \"filename\": \"id_rsa.pub\",\n"
+		"        \"id\": \"7\",\n"
+		"        \"size\": 100 \n"
+		"      },\n"
+		"      {\n"
+		"        \"filename\": \"\",\n"
+		"        \"id\": \"8\" \n"
+		"      } \n"
+		"    ] \n"
+		"  } \n"
+		"] \n"));
+	account_free(account);
+}
+
 static void test_error_msg_strips_terminal_controls(void)
 {
 	/* C0, DEL, C1 (CSI U+009B, NEL U+0085), bidi override U+202E, isolate U+2067, mark U+061C, U+2028 */
@@ -1904,6 +1961,7 @@ int main(void)
 	test_failed_share_items_skipped();
 	test_private_key_reports_gcm_failure();
 	test_error_msg_strips_terminal_controls();
+	test_json_attachments();
 	test_undecrypted_field_tracking();
 	test_setters_clear_undecrypted();
 	test_guards_refuse_undecrypted();

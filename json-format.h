@@ -3,6 +3,7 @@
 
 enum json_field_type {
 	JSON_STRING,
+	JSON_NUMBER,
 	JSON_ARRAY,
 	JSON_OBJECT
 };
@@ -21,6 +22,7 @@ struct json_field
 {
 	const char *name;
 	enum json_field_type type;
+	bool owns_value;
 
 	/* list of properties */
 	struct list_head children;
