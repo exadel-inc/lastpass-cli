@@ -83,6 +83,11 @@ complete -f -c lpass -n '__lpass_using_command show' \
     -s G -l basic-regexp \
     -d 'Search with regular expression'
 
+# --by-username
+complete -f -c lpass -n '__lpass_using_command show' \
+    -l by-username \
+    -d 'Search by username'
+
 # --clip -c
 complete -f -c lpass -n '__lpass_using_command show generate' \
     -s c -l clip \

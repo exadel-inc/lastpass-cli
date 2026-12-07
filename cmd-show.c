@@ -270,6 +270,7 @@ int cmd_show(int argc, char **argv)
 		{"format", required_argument, NULL, 'o'},
 		{"json", no_argument, NULL, 'j'},
 		{"quiet", no_argument, NULL, 'q'},
+		{"by-username", no_argument, NULL, 'U'},
 		{0, 0, 0, 0}
 	};
 
@@ -287,6 +288,7 @@ int cmd_show(int argc, char **argv)
 	bool json = false;
 	bool expand_multi = false;
 	bool quiet = false;
+	bool by_username = false;
 	int status = 0;
 	struct list_head matches, potential_set;
 	enum search_type search = SEARCH_EXACT_MATCH;
@@ -359,6 +361,10 @@ int cmd_show(int argc, char **argv)
 			case 'q':
 				quiet = true;
 				break;
+			case 'U':
+				by_username = true;
+				fields = ACCOUNT_USERNAME;
+				break;
 			case '?':
 			default:
 				die_usage(cmd_show_usage);
@@ -402,7 +408,10 @@ int cmd_show(int argc, char **argv)
 
 		switch (search) {
 		case SEARCH_EXACT_MATCH:
-			find_matching_accounts(&potential_set, name, &matches);
+			if (by_username)
+				search_accounts(&potential_set, name, strcmp, fields, &matches);
+			else
+				find_matching_accounts(&potential_set, name, &matches);
 			break;
 		case SEARCH_BASIC_REGEX:
 			find_matching_regex(&potential_set, name, fields, &matches);

@@ -227,6 +227,20 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_show_by_username
+{
+	login || return 1
+	assert_str_eq "$(lpass show --sync=no -F --by-username --name gcm@)" "test-gcm-account" || return 1
+	read -r -d '' expected <<__EOM__
+Multiple matches found.
+test-group/test-account [id: 0001]
+test-group/test-reprompt-account [id: 0003]
+__EOM__
+	assert_str_eq "$expected" "$(lpass show --sync=no --by-username xyz@example.com)" || return 1
+	lpass show --sync=no --by-username test-account >/dev/null 2>&1
+	assert $? "name must not match --by-username"
+}
+
 function test_show_gcm
 {
 	login || return 1
