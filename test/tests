@@ -308,6 +308,22 @@ function test_add_account_gcm_write_off
 	)
 }
 
+function test_add_sync_now_uploads
+{
+	(
+		use_absolute_home
+		login || exit 1
+		rm -rf $LPASS_HOME/mock-uploads
+		cat<<__EOM__ | lpass add --sync=now --non-interactive test-sync-now
+Name: test-sync-now
+Username: user27
+Password: 999999999
+__EOM__
+		assertz $? || exit 1
+		check_uploaded_prefix '!'
+	)
+}
+
 function test_show_gcm_tampered
 {
 	LPASS_TEST_GCM_TAMPERED=1 login || return 1
