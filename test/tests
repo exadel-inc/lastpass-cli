@@ -71,6 +71,22 @@ __EOM__
 	assert_str_eq "$(lpass show --sync=no --field=Number $name)" "000-00-0000"
 }
 
+function test_add_generic_note
+{
+	login || return 1
+	local name="test-add-generic-note"
+	cat<<__EOM__ | lpass add --sync=no --note-type=generic --non-interactive $name
+Name: $name
+NoteType: Generic
+Notes:
+some text
+__EOM__
+	assertz $? || return 1
+
+	assert_str_eq "$(lpass show --sync=no --field=NoteType $name)" "Generic" || return 1
+	assert_str_eq "$(lpass show --sync=no --notes $name)" "some text"
+}
+
 function test_add_note_with_field
 {
 	login || return 1
