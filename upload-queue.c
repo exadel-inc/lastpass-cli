@@ -257,6 +257,7 @@ static void upload_queue_upload_all(const struct session *session, unsigned cons
 	while ((entry = upload_queue_next_entry(key, &name, &lock))) {
 
 		lpass_log(LOG_DEBUG, "UQ: processing job %s\n", name);
+		http_failed_all = true;
 
 		size = 0;
 		for (p = entry; *p; ++p) {
@@ -284,7 +285,6 @@ static void upload_queue_upload_all(const struct session *session, unsigned cons
 		}
 		argv[size] = NULL;
 
-		http_failed_all = true;
 		backoff = 1;
 		for (int i = 0; i < 5; ++i) {
 			if (i) {
@@ -338,6 +338,10 @@ end:
 		free(name);
 		free(lock);
 		free(entry);
+
+		/* a kept entry would be picked again at once; retry it on the next run */
+		if (!http_failed_all && !result)
+			break;
 	}
 
 	if (should_fetch_new_blob_after)
@@ -431,6 +435,11 @@ void upload_queue_enqueue(enum blobsync sync, unsigned const char key[KDF_HASH_L
 
 	if (sync != BLOB_SYNC_NO)
 		upload_queue_ensure_running(key, session);
+
+	if (sync == BLOB_SYNC_YES) {
+		while (upload_queue_is_running())
+			usleep(1000000 / 3);
+	}
 }
 
 void upload_queue_ensure_running(unsigned const char key[KDF_HASH_LEN], const struct session *session)
