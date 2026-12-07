@@ -272,6 +272,8 @@ char *http_post_lastpass_v(const char *server, const char *page, const struct se
 	result = http_post_lastpass_v_noexit(server, page, session, final_len,
 					     argv, &ret, &http_code);
 
+	if (ret == CURLE_HTTP_RETURNED_ERROR)
+		die("%s (HTTP %ld).", curl_easy_strerror(ret), http_code);
 	if (ret != CURLE_OK && ret != CURLE_ABORTED_BY_CALLBACK)
 		die("%s.", curl_easy_strerror(ret));
 
