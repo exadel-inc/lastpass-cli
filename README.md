@@ -58,6 +58,9 @@ sudo yum install openssl libcurl libxml2 pinentry xclip openssl-devel libxml2-de
 
 * Install the needed build dependencies, and then follow instructions in
   the 'Building' section. Requires CMake 3.10 or newer (Debian 10+, Ubuntu 18.04+).
+  The list below also covers Debian 13 (trixie): the `-dev` packages pull in
+  the matching run time libraries (`libcurl4`, `libxml2`, `libssl3t64` on trixie),
+  so they need not be named.
 
 ```
 apt-get --no-install-recommends -yqq install \
