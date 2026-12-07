@@ -142,6 +142,16 @@ void format_account_item(struct buffer *buf, char fmt,
 		/* URL */
 		append_str(buf, account->url, add_slash);
 		break;
+	case 't':
+		/* secure note type */
+		if (account->note && !strncmp(account->note, "NoteType:", 9)) {
+			char *type = account->note + 9;
+
+			type += strspn(type, " ");
+			name = xstrndup(type, strcspn(type, "\r\n"));
+			append_str(buf, name, add_slash);
+		}
+		break;
 	default:
 		break;
 	}

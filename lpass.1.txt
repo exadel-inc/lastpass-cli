@@ -165,6 +165,7 @@ the following placeholders:
 * %as: account share name
 * %ag: account group name
 * %al: account URL
+* %at: account secure note type (e.g. 'SSH Key')
 * %fn: field name (for 'show')
 * %fv: field value (for 'show')
 
