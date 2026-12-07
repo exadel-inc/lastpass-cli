@@ -39,6 +39,7 @@
 #include "../util.h"
 #include "../blob.h"
 #include "../config.h"
+#include "../http.h"
 
 #define TEST_USER "user@example.com"
 #define TEST_PASS "123456"
@@ -324,6 +325,11 @@ char *http_post_lastpass_v_noexit(const char *server, const char *page,
 
 	*curl_ret = 0;
 	*http_code = 200;
+
+	if (getenv("LPASS_TEST_OFFLINE")) {
+		*curl_ret = CURLE_COULDNT_CONNECT;
+		return NULL;
+	}
 
 	for (i = 0; i < ARRAY_SIZE(page_table); i++) {
 		if (!strcmp(page, page_table[i].name)) {
