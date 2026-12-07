@@ -560,4 +560,19 @@ local out=$(lpass export --sync=no --fields=grouping,url,username,password,extra
 	assert_str_eq "$expected" "$out"
 }
 
+function test_export_form_field
+{
+	LPASS_TEST_FORM_FIELD=1 login || return 1
+	read -r -d '' expected <<__EOM__
+name,PIN
+test-gcm-account,
+test-reprompt-note,
+test-reprompt-account,
+test-note,
+test-account,1234
+__EOM__
+	local out=$(lpass export --sync=no --fields=name,PIN | tr -d '\r')
+	assert_str_eq "$expected" "$out"
+}
+
 runtests "$@"

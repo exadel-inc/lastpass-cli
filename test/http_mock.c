@@ -90,6 +90,13 @@ static void init_test_data()
 	account_set_password(account, "test-account-password", key, feature_flag);
 	account_set_url(account, "https://test-url.example.com/", key, feature_flag);
 	account_set_note(account, "", key, feature_flag);
+	if (getenv("LPASS_TEST_FORM_FIELD")) {
+		struct field *field = new0(struct field, 1);
+		field->name = xstrdup("PIN");
+		field->type = xstrdup("password");
+		field_set_value(account, field, xstrdup("1234"), key, feature_flag);
+		list_add_tail(&field->list, &account->field_head);
+	}
 	list_add_tail(&account->list, &test_data.blob.account_head);
 
 	account = new_account();
