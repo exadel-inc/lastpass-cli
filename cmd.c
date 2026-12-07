@@ -132,11 +132,11 @@ static int cmp_substr(const char *haystack, const char *needle)
  * This is done instead of searching blob->account_head directly to enable
  * multiple searches of the potential match set.
  */
-static void search_accounts(struct list_head *accounts,
-			    const void *needle,
-			    int (*cmp)(const char *haystack, const char *needle),
-			    int fields,
-			    struct list_head *ret_list)
+void search_accounts(struct list_head *accounts,
+		     const void *needle,
+		     int (*cmp)(const char *haystack, const char *needle),
+		     int fields,
+		     struct list_head *ret_list)
 {
 	struct account *account, *tmp;
 	list_for_each_entry_safe(account, tmp, accounts, match_list) {

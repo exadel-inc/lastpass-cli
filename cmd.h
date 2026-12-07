@@ -41,6 +41,9 @@ enum blobsync parse_sync_string(const char *str);
 struct account *find_unique_account(struct blob *blob, const char *name);
 void find_matching_accounts(struct list_head *accounts, const char *name,
 			    struct list_head *ret_list);
+void search_accounts(struct list_head *accounts, const void *needle,
+		     int (*cmp)(const char *haystack, const char *needle),
+		     int fields, struct list_head *ret_list);
 void find_matching_regex(struct list_head *accounts, const char *pattern,
 			 int fields, struct list_head *ret_list);
 void find_matching_substr(struct list_head *accounts, const char *pattern,
@@ -81,7 +84,7 @@ int cmd_passwd(int argc, char **argv);
 #define cmd_passwd_usage "passwd"
 
 int cmd_show(int argc, char **argv);
-#define cmd_show_usage "show [--sync=auto|now|no] [--clip, -c] [--quiet, -q] [--expand-multi, -x] [--json, -j] [--all|--username|--password|--url|--notes|--field=FIELD|--id|--name|--attach=ATTACHID] [--basic-regexp, -G|--fixed-strings, -F] " color_usage " {UNIQUENAME|UNIQUEID}"
+#define cmd_show_usage "show [--sync=auto|now|no] [--clip, -c] [--quiet, -q] [--expand-multi, -x] [--json, -j] [--all|--username|--password|--url|--notes|--field=FIELD|--id|--name|--attach=ATTACHID] [--basic-regexp, -G|--fixed-strings, -F] [--by-username] " color_usage " {UNIQUENAME|UNIQUEID}"
 
 int cmd_ls(int argc, char **argv);
 #define cmd_ls_usage "ls [--sync=auto|now|no] [--long, -l] [-m] [-u] " color_usage " [GROUP]"

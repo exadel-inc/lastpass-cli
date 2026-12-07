@@ -29,6 +29,7 @@ _lpass() {
                   '(-x --expand-multi)'{-x,---expand-multi}'[Show the requested information from all of the matching sites]' \
                   '(--all --username --password --url --notes --field= --id --name --attach=)'{--all,--username,--password,--url,--notes,--field=,--id,--name,--attach=}'[Output the specific field]' \
                   '(--basic-regexp,--fixed-string)'{-G,--basic-regexp}'[Find a site by substring or regular expression]' \
+                  '--by-username[Search sites by username instead of name]' \
                   '--format=[Format output with printf-style placeholders]'
                 _lpass_complete_uniqenames
                 has_color=1
