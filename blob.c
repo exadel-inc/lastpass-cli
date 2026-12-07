@@ -590,6 +590,21 @@ static void attach_free(struct attach *attach)
 	free(attach);
 }
 
+char *attach_filename(const struct account *account, const struct attach *attach)
+{
+	_cleanup_free_ unsigned char *key_bin = NULL;
+
+	if (!attach->filename ||
+	    !account->attachkey ||
+	    strlen(account->attachkey) != KDF_HASH_LEN * 2 ||
+	    hex_to_bytes(account->attachkey, &key_bin)) {
+		return xstrdup("unknown");
+	}
+
+	return cipher_aes_decrypt_base64_report(attach->filename, key_bin,
+						"attachment %s, field filename", attach->id);
+}
+
 static struct attach *attach_parse(struct chunk *chunk)
 {
 	struct attach *parsed = new0(struct attach, 1);

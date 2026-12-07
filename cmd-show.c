@@ -94,22 +94,6 @@ static char *fix_ascii_armor(char *armor_str)
 	return armor_str;
 }
 
-static char *attachment_filename(struct account *account,
-				 struct attach *attach)
-{
-	_cleanup_free_ unsigned char *key_bin = NULL;
-
-	if (!attach->filename ||
-	    !account->attachkey ||
-	    strlen(account->attachkey) != KDF_HASH_LEN * 2 ||
-	    hex_to_bytes(account->attachkey, &key_bin)) {
-		return xstrdup("unknown");
-	}
-
-	return cipher_aes_decrypt_base64_report(attach->filename, key_bin,
-						"attachment %s, field filename", attach->id);
-}
-
 static bool attachment_is_binary(unsigned char *data, size_t len)
 {
 	size_t i;
@@ -145,7 +129,7 @@ static void show_attachment(const struct session *session,
 	if (account->share != NULL)
 		shareid = account->share->id;
 
-	filename = attachment_filename(account, attach);
+	filename = attach_filename(account, attach);
 
 	ret = lastpass_load_attachment(session, shareid, attach, &result);
 	if (ret)
@@ -222,7 +206,7 @@ static void print_attachment(char *field_format,
 	_cleanup_free_ char *filename = NULL;
 
 	xasprintf(&attach_id, "att-%s", attach->id);
-	filename = attachment_filename(account, attach);
+	filename = attach_filename(account, attach);
 
 	print_field(field_format, account, attach_id, filename);
 }

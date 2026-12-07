@@ -37,6 +37,7 @@
 #include "util.h"
 #include "list.h"
 #include "json-format.h"
+#include <string.h>
 
 #define INDENT_SPACES 2
 
@@ -83,7 +84,10 @@ void json_format_string(struct json_field *field, int level, bool is_last)
 		print_json_quoted_string(field->name);
 		printf(": ");
 	}
-	print_json_quoted_string(field->u.string_value);
+	if (field->type == JSON_NUMBER)
+		printf("%s", field->u.string_value);
+	else
+		print_json_quoted_string(field->u.string_value);
 	printf("%c\n", is_last ? ' ' : ',');
 }
 
@@ -145,6 +149,7 @@ void json_format(struct json_field *field, int level, bool is_last)
 		json_format_object(field, level, is_last);
 		break;
 	case JSON_STRING:
+	case JSON_NUMBER:
 		json_format_string(field, level, is_last);
 		break;
 	case JSON_ARRAY:
@@ -156,18 +161,53 @@ void json_format(struct json_field *field, int level, bool is_last)
 }
 
 static
+struct json_field *json_add_field(struct json_field *object, const char *name,
+				  enum json_field_type type)
+{
+	struct json_field *field = xcalloc(1, sizeof(struct json_field));
+	field->name = name;
+	field->type = type;
+	INIT_LIST_HEAD(&field->children);
+
+	list_add_tail(&field->siblings, &object->children);
+	return field;
+}
+
+static
 void json_add_string_field(struct json_field *object,
 			   const char *name, const char *value)
 {
 	if (!value)
 		return;
 
-	struct json_field *field = xmalloc(sizeof(struct json_field));
-	field->name = name;
-	field->type = JSON_STRING;
-	field->u.string_value = value;
+	json_add_field(object, name, JSON_STRING)->u.string_value = value;
+}
 
-	list_add_tail(&field->siblings, &object->children);
+static
+void attachments_to_json_field(struct account *account, struct json_field *obj)
+{
+	struct attach *attach;
+	struct json_field *array, *att, *filename;
+
+	if (list_empty(&account->attach_head))
+		return;
+
+	array = json_add_field(obj, "attachments", JSON_ARRAY);
+	list_for_each_entry(attach, &account->attach_head, list) {
+		att = json_add_field(array, NULL, JSON_OBJECT);
+
+		filename = json_add_field(att, "filename", JSON_STRING);
+		filename->u.string_value = attach_filename(account, attach);
+		filename->owns_value = filename->u.string_value != NULL;
+		if (!filename->owns_value)
+			filename->u.string_value = "";
+
+		json_add_string_field(att, "id", attach->id);
+		/* size comes from the server; only emit it bare if it is a valid number */
+		if (attach->size && *attach->size &&
+		    strspn(attach->size, "0123456789") == strlen(attach->size))
+			json_add_field(att, "size", JSON_NUMBER)->u.string_value = attach->size;
+	}
 }
 
 static
@@ -189,6 +229,7 @@ void account_to_json_field(struct account *account, struct json_field *obj)
 	json_add_string_field(obj, "group", account->group);
 	json_add_string_field(obj, "url", account->url);
 	json_add_string_field(obj, "note", account->note);
+	attachments_to_json_field(account, obj);
 }
 
 static void json_free_account_fields(struct json_field *obj)
@@ -196,6 +237,10 @@ static void json_free_account_fields(struct json_field *obj)
 	struct json_field *field, *tmp;
 
 	list_for_each_entry_safe(field, tmp, &obj->children, siblings) {
+		if (field->type == JSON_ARRAY || field->type == JSON_OBJECT)
+			json_free_account_fields(field);
+		if (field->owns_value)
+			free((char *)field->u.string_value);
 		free(field);
 	}
 }

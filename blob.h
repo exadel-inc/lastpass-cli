@@ -191,6 +191,7 @@ void account_refuse_rewrite(const struct account *account, const char *field);
 void account_require_decrypted(const struct account *account);
 bool account_is_group(struct account *account);
 bool account_is_secure_note(const struct account *account);
+char *attach_filename(const struct account *account, const struct attach *attach);
 void field_set_value(struct account *account, struct field *field, char *value, unsigned const char key[KDF_HASH_LEN], const struct feature_flag *feature_flag);
 struct account *notes_expand(struct account *acc);
 struct account *notes_collapse(struct account *acc);
