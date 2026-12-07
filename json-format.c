@@ -37,6 +37,7 @@
 #include "util.h"
 #include "list.h"
 #include "json-format.h"
+#include <string.h>
 
 #define INDENT_SPACES 2
 
@@ -224,4 +225,54 @@ void json_format_account_list(struct list_head *accounts)
 		json_free_account_fields(child);
 		free(child);
 	}
+}
+
+/*
+ * Emit the 'ls' listing: id, name, type and the folder path both as a
+ * list of components (share name, then each backslash-separated
+ * group level) and as a single '/'-joined string.
+ */
+void json_format_ls_list(struct list_head *accounts)
+{
+	struct account *account;
+	struct account *last = list_last_entry_or_null(accounts, struct account,
+						       match_list);
+
+	printf("[\n");
+	list_for_each_entry(account, accounts, match_list) {
+		struct json_field obj = { .type = JSON_OBJECT };
+		struct json_field path = { .name = "path", .type = JSON_ARRAY };
+		_cleanup_free_ char *group = xstrdup(account->group);
+		_cleanup_free_ char *path_string =
+			xstrdup(account->share ? account->share->name : "");
+		const char *type = account_is_group(account) ? "group" :
+			account_is_secure_note(account) ? "note" : "password";
+		char *token;
+
+		INIT_LIST_HEAD(&obj.children);
+		INIT_LIST_HEAD(&path.children);
+
+		if (account->share)
+			json_add_string_field(&path, NULL, account->share->name);
+		for (token = strtok(group, "\\"); token; token = strtok(NULL, "\\")) {
+			char *tmp = path_string;
+
+			json_add_string_field(&path, NULL, token);
+			xasprintf(&path_string, "%s%s%s", tmp, *tmp ? "/" : "", token);
+			free(tmp);
+		}
+
+		json_add_string_field(&obj, "id", account->id);
+		json_add_string_field(&obj, "name", account->name);
+		json_add_string_field(&obj, "type", type);
+		list_add_tail(&path.siblings, &obj.children);
+		json_add_string_field(&obj, "pathString", path_string);
+
+		json_format(&obj, 1, account == last);
+
+		list_del(&path.siblings);
+		json_free_account_fields(&path);
+		json_free_account_fields(&obj);
+	}
+	printf("]\n");
 }
