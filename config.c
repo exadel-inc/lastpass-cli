@@ -153,6 +153,13 @@ char *config_path_for_type(enum config_type type, const char *name)
 
 	ret = stat(config, &sbuf);
 	if ((ret == -1 && errno == ENOENT) || !S_ISDIR(sbuf.st_mode)) {
+		/* XDG base dirs such as ~/.config may not exist yet */
+		for (char *p = strchr(config + 1, '/'); p && p[1]; p = strchr(p + 1, '/')) {
+			*p = '\0';
+			if (mkdir(config, 0700) < 0 && errno != EEXIST)
+				die_errno("mkdir(%s)", config);
+			*p = '/';
+		}
 		unlink(config);
 		if (mkdir(config, 0700) < 0)
 			die_errno("mkdir(%s)", config);
