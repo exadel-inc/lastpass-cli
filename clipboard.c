@@ -39,6 +39,7 @@
 #include <unistd.h>
 #include <sys/wait.h>
 #include <sys/types.h>
+#include <string.h>
 
 static pid_t clipboard_process = 0;
 static int saved_stdout = -1; 
@@ -89,14 +90,16 @@ void clipboard_open(void)
 		char *clipboard_command = getenv("LPASS_CLIPBOARD_COMMAND");
 		if (clipboard_command) {
 			exec_command(clipboard_command);
-			die("Unable to copy contents to clipboard. Please make sure you have `wl-clip`, `xclip`, `xsel`, `pbcopy`, or `putclip` installed.");
+			die("Unable to copy contents to clipboard. Please make sure you have `wl-copy`, `xclip`, `xsel`, `pbcopy`, or `putclip` installed.");
 		} else {
-			execlp("wl-copy", "wl-copy", NULL);
+			char *session_type = getenv("XDG_SESSION_TYPE");
+			if (session_type && !strcmp(session_type, "wayland"))
+				execlp("wl-copy", "wl-copy", NULL);
 			execlp("xclip", "xclip", "-selection", "clipboard", "-in", NULL);
 			execlp("xsel", "xsel", "--clipboard", "--input", NULL);
 			execlp("pbcopy", "pbcopy", NULL);
 			execlp("putclip", "putclip", "--dos", NULL);
-			die("Unable to copy contents to clipboard. Please make sure you have `xclip`, `xsel`, `pbcopy`, or `putclip` installed.");
+			die("Unable to copy contents to clipboard. Please make sure you have `wl-copy`, `xclip`, `xsel`, `pbcopy`, or `putclip` installed.");
 		}
 	}
 	close(pipefd[0]);

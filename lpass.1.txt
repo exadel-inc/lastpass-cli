@@ -281,7 +281,8 @@ a single space.
 Clipboard
 ~~~~~~~~~
 Commands that take a '-c' or '--clip' option will copy the output to the
-clipboard, using *xclip*(1) or *xsel*(1) on X11-based systems, *pbcopy*(1)
+clipboard, using *wl-copy*(1) on Wayland sessions (when `XDG_SESSION_TYPE` is
+`wayland`), *xclip*(1) or *xsel*(1) on X11-based systems, *pbcopy*(1)
 on OSX, or *putclip* on Cygwin. The command to be used can be overridden by
 specifying the `LPASS_CLIPBOARD_COMMAND` environment variable.
 

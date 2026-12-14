@@ -214,6 +214,27 @@ function test_generate
 	assert_eq ${#newpw} 30
 }
 
+function test_show_clip_session_type
+{
+	login || return 1
+	local bin=$(mktemp -d)
+	trap 'rm -rf "$bin"' RETURN
+	printf '#!/bin/sh\ncat > "%s/out"; echo wl-copy > "%s/tool"\n' "$bin" "$bin" > $bin/wl-copy
+	printf '#!/bin/sh\ncat > "%s/out"; echo xclip > "%s/tool"\n' "$bin" "$bin" > $bin/xclip
+	chmod +x $bin/wl-copy $bin/xclip
+	local type
+	for type in x11 wayland; do
+		rm -f $bin/out $bin/tool
+		(unset LPASS_CLIPBOARD_COMMAND; PATH="$bin:$PATH" XDG_SESSION_TYPE=$type \
+			lpass show --sync=no --clip --password test-account)
+		assertz $? || return 1
+		local want=xclip
+		[[ $type == wayland ]] && want=wl-copy
+		assert_str_eq "$want" "$(cat $bin/tool)" || return 1
+		assert_str_eq "test-account-password" "$(cat $bin/out)" || return 1
+	done
+}
+
 function test_show
 {
 	login || return 1
