@@ -61,6 +61,7 @@ static void init_test_data()
 {
 	static bool is_initialized;
 	struct account *account;
+	struct field *field;
 	unsigned char *key;
 	struct feature_flag *feature_flag = new0(struct feature_flag, 1);
 
@@ -90,6 +91,11 @@ static void init_test_data()
 	account_set_password(account, "test-account-password", key, feature_flag);
 	account_set_url(account, "https://test-url.example.com/", key, feature_flag);
 	account_set_note(account, "", key, feature_flag);
+	field = new0(struct field, 1);
+	field->type = xstrdup("text");
+	field->name = xstrdup("input0");
+	field_set_value(account, field, xstrdup("form-user"), key, feature_flag);
+	list_add_tail(&field->list, &account->field_head);
 	list_add_tail(&account->list, &test_data.blob.account_head);
 
 	account = new_account();
