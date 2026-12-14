@@ -58,8 +58,8 @@ static void print_json_quoted_string(const char *str)
 		case '\\': putchar('\\'); putchar('\\'); break;
 		case  '"': putchar('\\'); putchar('"'); break;
 		default:
-			if ((*ptr) < ' ') {
-				printf("\\u%04x", *ptr);
+			if ((unsigned char)*ptr < ' ') {
+				printf("\\u%04x", (unsigned char)*ptr);
 			} else {
 				putchar(*ptr);
 			}
