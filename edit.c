@@ -254,7 +254,29 @@ struct parsed_name_value
  * Notes:
  * notes text here
  */
-static void parse_account_file(FILE *input, enum note_type note_type,
+/*
+ * Field names may contain ':' (e.g. "form:username"), so prefer the longest
+ * existing field name that prefixes the line over the first ':'.
+ */
+static char *find_label_delim(const struct account *account, char *line)
+{
+	struct field *field;
+	char *delim = strchr(line, ':');
+	size_t len, best = 0;
+
+	list_for_each_entry(field, &account->field_head, list) {
+		len = strlen(field->name);
+		if (len > best && !strncmp(line, field->name, len) &&
+		    line[len] == ':') {
+			best = len;
+			delim = line + len;
+		}
+	}
+	return delim;
+}
+
+static void parse_account_file(FILE *input, const struct account *account,
+			       enum note_type note_type,
 			       struct list_head *list_head)
 {
 	_cleanup_free_ char *line = NULL;
@@ -272,7 +294,7 @@ static void parse_account_file(FILE *input, enum note_type note_type,
 		lineno++;
 
 		line = trim(line);
-		delim = strchr(line, ':');
+		delim = find_label_delim(account, line);
 		if (!delim) {
 			/* non keyed strings go to existing field (if any) */
 			if (current)
@@ -335,13 +357,39 @@ static void parse_account_file(FILE *input, enum note_type note_type,
 	list_add_tail(&current->list, list_head);
 }
 
+static bool parsed_has_name(struct list_head *list_head, const char *name)
+{
+	struct parsed_name_value *entry;
+
+	list_for_each_entry(entry, list_head, list) {
+		if (!strcmp(entry->name, name))
+			return true;
+	}
+	return false;
+}
+
+/*
+ * With remove_missing, the input is the complete file we wrote, so a field
+ * whose line the user deleted is removed from the account.
+ */
 static void read_account_file(FILE *input, struct account *account,
+			      bool remove_missing,
 			      unsigned char key[KDF_HASH_LEN], const struct feature_flag *feature_flag)
 {
 	LIST_HEAD(fields);
 	struct parsed_name_value *entry, *tmp;
+	struct field *field, *field_tmp;
 
-	parse_account_file(input, get_note_type(account), &fields);
+	parse_account_file(input, account, get_note_type(account), &fields);
+
+	if (remove_missing) {
+		list_for_each_entry_safe(field, field_tmp, &account->field_head, list) {
+			if (!parsed_has_name(&fields, field->name)) {
+				list_del(&field->list);
+				field_free(field);
+			}
+		}
+	}
 
 	list_for_each_entry_safe(entry, tmp, &fields, list) {
 		assign_account_value(account, entry->name, entry->value,
@@ -577,7 +625,7 @@ int edit_account(struct session *session,
 		if (ret)
 			die_unlink_errno("fread(tmpfile)", tmppath, tmpdir);
 	} else if (choice == EDIT_ANY) {
-		read_account_file(tmpfile, editable, key, &session->feature_flag);
+		read_account_file(tmpfile, editable, !non_interactive, key, &session->feature_flag);
 		value = NULL;
 	} else {
 		ret = read_file_buf(tmpfile, &value, &len);

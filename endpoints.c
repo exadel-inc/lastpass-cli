@@ -137,10 +137,7 @@ static char *stringify_fields(const struct list_head *field_head)
 		xstrappend(&fields, field_str);
 		free(field_str);
 	}
-	if (fields)
-		xstrappend(&fields, "0\taction\t\taction\n0\tmethod\t\tmethod\n");
-	else
-		fields = xstrdup("");
+	xstrappend(&fields, "0\taction\t\taction\n0\tmethod\t\tmethod\n");
 
 	field_str = NULL;
 	bytes_to_hex((unsigned char *) fields, &field_str, strlen(fields));
@@ -229,7 +226,8 @@ void lastpass_update_account(enum blobsync sync, unsigned const char key[KDF_HAS
 		http_post_add_params(&params, "url", url, NULL);
 	}
 
-	if (strlen(fields)) {
+	/* sites always send their fields, so that removing the last one sticks */
+	if (!list_empty(&account->field_head) || !account_is_secure_note(account)) {
 		http_post_add_params(&params,
 				     "save_all", "1",
 				     "data", fields,
