@@ -518,6 +518,26 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_ls_json
+{
+	login || return 1
+	read -r -d '' expected <<__EOM__
+[
+  {
+    "id": "0002",
+    "name": "test-note",
+    "type": "note",
+    "path": [
+      "test-group"
+    ],
+    "pathString": "test-group"
+  }
+]
+__EOM__
+	local out=$(lpass ls --sync=no --json test-group/test-note | sed 's/ *$//')
+	assert_str_eq "$expected" "$out"
+}
+
 function test_export
 {
 	login || return 1

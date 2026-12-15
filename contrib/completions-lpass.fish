@@ -135,6 +135,11 @@ complete -f -c lpass -n '__lpass_using_command ls' \
     -s l -l long \
     -d 'More info'
 
+# --json -j
+complete -f -c lpass -n '__lpass_using_command ls' \
+    -s j -l json \
+    -d 'JSON output'
+
 # -m
 complete -f -c lpass -n '__lpass_using_command ls' \
     -s m \
