@@ -474,6 +474,17 @@ __EOM__
 	assert_str_eq "$expected" "$out"
 }
 
+function test_show_json_utf8
+{
+	login || return 1
+	printf 'caf\xc3\xab\x01x' | lpass edit --username --non-interactive test-account
+	assertz $? || return 1
+	local out=$(lpass show --sync=no --json test-account)
+	assert_str_eq "$(echo "$out" | grep '"username"')" '"username": "cafë\u0001x",' || return 1
+	echo "$out" | python3 -c 'import json, sys; assert json.load(sys.stdin)[0]["username"] == "caf\u00eb\x01x"'
+	assertz $? "output must be valid JSON preserving UTF-8"
+}
+
 function test_show_note
 {
 	login || return 1
