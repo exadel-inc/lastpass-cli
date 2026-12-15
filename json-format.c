@@ -242,7 +242,7 @@ void json_format_ls_list(struct list_head *accounts)
 	list_for_each_entry(account, accounts, match_list) {
 		struct json_field obj = { .type = JSON_OBJECT };
 		struct json_field path = { .name = "path", .type = JSON_ARRAY };
-		_cleanup_free_ char *group = xstrdup(account->group);
+		_cleanup_free_ char *group = xstrdup(account->group ? account->group : "");
 		_cleanup_free_ char *path_string =
 			xstrdup(account->share ? account->share->name : "");
 		const char *type = account_is_group(account) ? "group" :
