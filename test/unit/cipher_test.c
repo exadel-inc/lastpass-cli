@@ -49,6 +49,7 @@
 #include "../../config.h"
 #include "../../endpoints.h"
 #include "../../feature-flag.h"
+#include "../../json-format.h"
 #include "../../session.h"
 #include "../../util.h"
 #include "../../xml.h"
@@ -1869,6 +1870,55 @@ static void test_warning_msg_strips_terminal_controls(void)
 	CHECK(strstr(log, "account a?[2J??2J???|z") != NULL);
 }
 
+static char *ls_json(struct account *account)
+{
+	_cleanup_free_ char *path = config_path("stdout-capture");
+	int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+	int saved_stdout;
+	char *text;
+	LIST_HEAD(accounts);
+
+	if (fd < 0) {
+		perror("open");
+		exit(1);
+	}
+	list_add_tail(&account->match_list, &accounts);
+	fflush(stdout);
+	saved_stdout = dup(STDOUT_FILENO);
+	dup2(fd, STDOUT_FILENO);
+	close(fd);
+	json_format_ls_list(&accounts);
+	fflush(stdout);
+	dup2(saved_stdout, STDOUT_FILENO);
+	close(saved_stdout);
+	text = config_read_string("stdout-capture");
+	config_unlink("stdout-capture");
+	return text;
+}
+
+static void test_ls_json_null_group_and_share(void)
+{
+	struct share share = { .name = "Shared-folder" };
+	struct account account = { .id = "0001", .name = "n", .url = "http://sn" };
+	_cleanup_free_ char *out = NULL;
+
+	out = ls_json(&account);
+	CHECK(out && strstr(out, "\"path\": [\n    ]") != NULL);
+	CHECK(out && strstr(out, "\"pathString\": \"\"") != NULL);
+	free(out);
+
+	account.share = &share;
+	out = ls_json(&account);
+	CHECK(out && strstr(out, "\"path\": [\n      \"Shared-folder\"") != NULL);
+	CHECK(out && strstr(out, "\"pathString\": \"Shared-folder\"") != NULL);
+	free(out);
+
+	account.share = NULL;
+	account.group = "a\\b";
+	out = ls_json(&account);
+	CHECK(out && strstr(out, "\"pathString\": \"a/b\"") != NULL);
+}
+
 int main(void)
 {
 	size_t i;
@@ -1911,6 +1961,7 @@ int main(void)
 	test_field_undecrypted_names();
 	test_edit_refuses_unrepresentable_fields();
 	test_warning_msg_strips_terminal_controls();
+	test_ls_json_null_group_and_share();
 	test_write_path_flag_on();
 	test_write_mode_toggle();
 	test_write_with_share_key();
