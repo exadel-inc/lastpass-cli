@@ -37,6 +37,7 @@
 #include "util.h"
 #include "list.h"
 #include "json-format.h"
+#include <string.h>
 
 #define INDENT_SPACES 2
 
@@ -189,6 +190,29 @@ void account_to_json_field(struct account *account, struct json_field *obj)
 	json_add_string_field(obj, "group", account->group);
 	json_add_string_field(obj, "url", account->url);
 	json_add_string_field(obj, "note", account->note);
+
+	if (list_empty(&account->field_head))
+		return;
+
+	struct json_field *fields = xmalloc(sizeof(*fields));
+	fields->name = "fields";
+	fields->type = JSON_ARRAY;
+	INIT_LIST_HEAD(&fields->children);
+	list_add_tail(&fields->siblings, &obj->children);
+
+	struct field *field;
+	list_for_each_entry(field, &account->field_head, list) {
+		struct json_field *field_obj = xmalloc(sizeof(*field_obj));
+		field_obj->name = NULL;
+		field_obj->type = JSON_OBJECT;
+		INIT_LIST_HEAD(&field_obj->children);
+		json_add_string_field(field_obj, "name", field->name);
+		json_add_string_field(field_obj, "type", field->type);
+		json_add_string_field(field_obj, "value", field->value);
+		if (!strcmp(field->type, "checkbox") || !strcmp(field->type, "radio"))
+			json_add_string_field(field_obj, "checked", field->checked ? "true" : "false");
+		list_add_tail(&field_obj->siblings, &fields->children);
+	}
 }
 
 static void json_free_account_fields(struct json_field *obj)
@@ -196,6 +220,8 @@ static void json_free_account_fields(struct json_field *obj)
 	struct json_field *field, *tmp;
 
 	list_for_each_entry_safe(field, tmp, &obj->children, siblings) {
+		if (field->type != JSON_STRING)
+			json_free_account_fields(field);
 		free(field);
 	}
 }
