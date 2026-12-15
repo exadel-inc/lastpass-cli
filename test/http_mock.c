@@ -96,6 +96,18 @@ static void init_test_data()
 	field->name = xstrdup("input0");
 	field_set_value(account, field, xstrdup("form-user"), key, feature_flag);
 	list_add_tail(&field->list, &account->field_head);
+	field = new0(struct field, 1);
+	field->type = xstrdup("checkbox");
+	field->name = xstrdup("remember");
+	field->checked = true;
+	field_set_value(account, field, xstrdup("on"), key, feature_flag);
+	list_add_tail(&field->list, &account->field_head);
+	field = new0(struct field, 1);
+	field->type = xstrdup("radio");
+	field->name = xstrdup("plan");
+	field->checked = false;
+	field_set_value(account, field, xstrdup("basic"), key, feature_flag);
+	list_add_tail(&field->list, &account->field_head);
 	list_add_tail(&account->list, &test_data.blob.account_head);
 
 	account = new_account();

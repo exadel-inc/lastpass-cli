@@ -223,6 +223,8 @@ Username: xyz@example.com
 Password: test-account-password
 URL: https://test-url.example.com/
 input0: form-user
+remember: Checked
+plan: basic, Unchecked
 __EOM__
 	local out=$(lpass show --sync=no test-account)
 	assert_str_eq "$expected" "$out"
@@ -472,7 +474,18 @@ function test_show_json
       {
         "name": "input0",
         "type": "text",
-        "value": "form-user",
+        "value": "form-user"
+      },
+      {
+        "name": "remember",
+        "type": "checkbox",
+        "value": "on",
+        "checked": "true"
+      },
+      {
+        "name": "plan",
+        "type": "radio",
+        "value": "basic",
         "checked": "false"
       }
     ]

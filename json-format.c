@@ -37,6 +37,7 @@
 #include "util.h"
 #include "list.h"
 #include "json-format.h"
+#include <string.h>
 
 #define INDENT_SPACES 2
 
@@ -208,7 +209,8 @@ void account_to_json_field(struct account *account, struct json_field *obj)
 		json_add_string_field(field_obj, "name", field->name);
 		json_add_string_field(field_obj, "type", field->type);
 		json_add_string_field(field_obj, "value", field->value);
-		json_add_string_field(field_obj, "checked", field->checked ? "true" : "false");
+		if (!strcmp(field->type, "checkbox") || !strcmp(field->type, "radio"))
+			json_add_string_field(field_obj, "checked", field->checked ? "true" : "false");
 		list_add_tail(&field_obj->siblings, &fields->children);
 	}
 }

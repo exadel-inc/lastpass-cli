@@ -150,7 +150,8 @@ instead, if available. Both times are in GMT.
 
 Passing '--json' to 'show' will generate json output instead of
 human-readable text. Custom form fields, if any, are listed in a
-'fields' array with their 'name', 'type', 'value' and 'checked' state.
+'fields' array with their 'name', 'type' and 'value'; checkbox and
+radio fields also carry their 'checked' state.
 
 In addition to using the built-in formats, both 'show' and 'ls' subcommands
 support printf-style format strings by using the '--format' option with
