@@ -188,7 +188,7 @@ __EOM__
 	assertz $? || return 1
 	assert_str_eq "$(lpass show --sync=no --field=foo $name)" "bar" || return 1
 
-	EDITOR="sed -i /^foo:/d" lpass edit --sync=no $name
+	EDITOR="perl -ni -e /^foo:/||print" lpass edit --sync=no $name
 	assertz $? || return 1
 	assert_str_eq "$(lpass show --sync=no $name | grep '^foo:')" "" || return 1
 	assert_str_eq "$(lpass show --sync=no --password $name)" "foo"
