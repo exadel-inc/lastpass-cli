@@ -11,9 +11,7 @@ function test_login
 function test_login_wrong_pw_should_fail
 {
 	LPASS_ASKPASS=./askpass-wrong.sh login
-	local ret=$?
-	rm .askpass.lock 2>/dev/null
-	assert $ret
+	assert $?
 }
 
 function test_add_account

@@ -46,6 +46,8 @@
 #include "terminal.h"
 #include <getopt.h>
 
+#define MAX_LOGIN_ATTEMPTS 3
+
 int cmd_login(int argc, char **argv)
 {
 	static struct option long_options[] = {
@@ -99,7 +101,7 @@ int cmd_login(int argc, char **argv)
 	if (!iterations)
 		die("Unable to fetch iteration count. Check your internet connection and be sure your username is valid.");
 
-	do {
+	for (int attempt = 1; ; ++attempt) {
 		free(password);
 		password = password_prompt("Master Password", error, "Please enter the LastPass master password for <%s>.", username);
 		if (!password)
@@ -111,7 +113,12 @@ int cmd_login(int argc, char **argv)
 		free(error);
 		error = NULL;
 		session = lastpass_login(username, hex, key, iterations, &error, trust);
-	} while (!session_is_valid(session));
+		if (session_is_valid(session))
+			break;
+		/* Re-prompting forever hammers the server (and askpass returns the same password each time). */
+		if (attempt == MAX_LOGIN_ATTEMPTS)
+			die("%s", error ? error : "Failed to enter correct password.");
+	}
 
 	config_unlink("plaintext_key");
 	if (plaintext_key)
