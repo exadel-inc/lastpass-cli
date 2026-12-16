@@ -132,6 +132,7 @@ static char *password_prompt_fallback(const char *prompt, const char *error, con
 	if (isatty(STDIN_FILENO)) {
 		if (tcgetattr(STDIN_FILENO, &saved_termios) < 0)
 			die_errno("tcgetattr");
+		sigemptyset(&restore_action.sa_mask);
 		for (size_t i = 0; i < ARRAY_SIZE(signals); ++i) {
 			sigaction(signals[i], NULL, &old_actions[i]);
 			if (old_actions[i].sa_handler != SIG_IGN)
