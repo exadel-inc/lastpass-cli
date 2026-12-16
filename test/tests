@@ -331,6 +331,23 @@ __EOM__
 	)
 }
 
+function test_upload_queue_stops_on_undroppable
+{
+	(
+		use_absolute_home
+		login || exit 1
+		mkdir -p $LPASS_HOME/upload-queue
+		echo garbage > $LPASS_HOME/upload-queue/1
+		LPASS_LOG_LEVEL=7 LPASS_TEST_UQ_DROP_FAIL=1 timeout 30 $TEST_LPASS sync >/dev/null 2>&1
+		assertz $? || exit 1
+		grep -q "UQ: unable to drop upload-queue/1, stopping" $LPASS_HOME/lpass.log
+		assertz $? "queue run did not stop at undroppable entry" || exit 1
+		grep -q "UQ: queue run complete" $LPASS_HOME/lpass.log
+		assertz $? "queue run did not complete" || exit 1
+		assert_str_eq "$(ls $LPASS_HOME/upload-queue)" "1"
+	)
+}
+
 function test_show_gcm_tampered
 {
 	LPASS_TEST_GCM_TAMPERED=1 login || return 1

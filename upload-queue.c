@@ -231,6 +231,13 @@ static char *upload_queue_next_entry(unsigned const char key[KDF_HASH_LEN], char
 		lpass_log(LOG_DEBUG, "UQ: unable to decrypt job %s\n", *name);
 		upload_queue_drop(*name);
 		config_unlink(*lock);
+		/* still queued: picking it again would recurse forever */
+		if (config_exists(*name)) {
+			lpass_log(LOG_DEBUG, "UQ: unable to drop %s, stopping\n", *name);
+			free(*name);
+			free(*lock);
+			return NULL;
+		}
 		free(*name);
 		free(*lock);
 		return upload_queue_next_entry(key, name, lock);
