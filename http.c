@@ -272,6 +272,9 @@ char *http_post_lastpass_v(const char *server, const char *page, const struct se
 	result = http_post_lastpass_v_noexit(server, page, session, final_len,
 					     argv, &ret, &http_code);
 
+	if (ret == HTTP_ERROR_CODE && (http_code == 403 || http_code == 429))
+		die("%s (HTTP %ld). The server may be limiting repeated requests; wait a minute and try again.",
+		    curl_easy_strerror(ret), http_code);
 	/*
 	 * The server rejects requests with an HTTP error when the account needs
 	 * attention on the website (e.g. an expired master password), even though
