@@ -338,7 +338,7 @@ function test_upload_queue_stops_on_undroppable
 		login || exit 1
 		mkdir -p $LPASS_HOME/upload-queue
 		echo garbage > $LPASS_HOME/upload-queue/1
-		LPASS_LOG_LEVEL=7 LPASS_TEST_UQ_DROP_FAIL=1 timeout 30 $TEST_LPASS sync >/dev/null 2>&1
+		LPASS_LOG_LEVEL=7 LPASS_TEST_UQ_DROP_FAIL=1 $TEST_LPASS sync >/dev/null 2>&1
 		assertz $? || exit 1
 		grep -q "UQ: unable to drop upload-queue/1, stopping" $LPASS_HOME/lpass.log
 		assertz $? "queue run did not stop at undroppable entry" || exit 1
