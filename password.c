@@ -114,7 +114,8 @@ static void restore_termios_and_reraise(int sig)
 static char *password_prompt_fallback(const char *prompt, const char *error, const char *descfmt, va_list params)
 {
 	static const int signals[] = { SIGHUP, SIGINT, SIGQUIT, SIGTERM };
-	void (*old_handlers[ARRAY_SIZE(signals)])(int);
+	struct sigaction restore_action = { .sa_handler = restore_termios_and_reraise };
+	struct sigaction old_actions[ARRAY_SIZE(signals)];
 	struct termios mask_echo;
 	char *password = NULL, *lastlf;
 	size_t len = 0;
@@ -132,9 +133,9 @@ static char *password_prompt_fallback(const char *prompt, const char *error, con
 		if (tcgetattr(STDIN_FILENO, &saved_termios) < 0)
 			die_errno("tcgetattr");
 		for (size_t i = 0; i < ARRAY_SIZE(signals); ++i) {
-			old_handlers[i] = signal(signals[i], restore_termios_and_reraise);
-			if (old_handlers[i] == SIG_IGN)
-				signal(signals[i], SIG_IGN);
+			sigaction(signals[i], NULL, &old_actions[i]);
+			if (old_actions[i].sa_handler != SIG_IGN)
+				sigaction(signals[i], &restore_action, NULL);
 		}
 		mask_echo = saved_termios;
 		mask_echo.c_lflag &= ~(ICANON | ECHO);
@@ -157,7 +158,7 @@ out:
 		if (tcsetattr(STDIN_FILENO, TCSANOW, &saved_termios) < 0)
 			die_errno("tcsetattr");
 		for (size_t i = 0; i < ARRAY_SIZE(signals); ++i)
-			signal(signals[i], old_handlers[i]);
+			sigaction(signals[i], &old_actions[i], NULL);
 	}
 
 	terminal_fprintf(stderr, "%s" TERMINAL_CLEAR_DOWN, error ? TERMINAL_UP_CURSOR(4) : TERMINAL_UP_CURSOR(3));
