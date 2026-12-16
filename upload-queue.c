@@ -158,6 +158,9 @@ static void upload_queue_drop(const char *name)
 	ret = rename(old_full, new_full);
 
 	lpass_log(LOG_DEBUG, "UQ: rename returned %d (errno=%d)\n", ret, errno);
+	/* the entry must leave the queue, or the queue run never gets past it */
+	if (ret)
+		unlink(old_full);
 
 	upload_queue_cleanup_failures();
 }
@@ -228,7 +231,16 @@ static char *upload_queue_next_entry(unsigned const char key[KDF_HASH_LEN], char
 		lpass_log(LOG_DEBUG, "UQ: unable to decrypt job %s\n", *name);
 		upload_queue_drop(*name);
 		config_unlink(*lock);
-		return NULL;
+		/* still queued: picking it again would recurse forever */
+		if (config_exists(*name)) {
+			lpass_log(LOG_DEBUG, "UQ: unable to drop %s, stopping\n", *name);
+			free(*name);
+			free(*lock);
+			return NULL;
+		}
+		free(*name);
+		free(*lock);
+		return upload_queue_next_entry(key, name, lock);
 	}
 	return result;
 }

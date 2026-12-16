@@ -308,6 +308,46 @@ function test_add_account_gcm_write_off
 	)
 }
 
+function test_upload_queue_skips_undecryptable
+{
+	(
+		use_absolute_home
+		login || exit 1
+		rm -rf $LPASS_HOME/mock-uploads $LPASS_HOME/upload-queue
+		cat<<__EOM__ | lpass add --sync=no --non-interactive test-uq-skip
+Name: test-uq-skip
+URL: https://example.com
+Username: user27
+Password: 999999999
+__EOM__
+		assertz $? || exit 1
+		echo garbage > $LPASS_HOME/upload-queue/1
+		echo garbage > $LPASS_HOME/upload-queue/2
+		lpass sync >/dev/null 2>&1
+		assertz $? || exit 1
+		check_uploaded_prefix '!' || exit 1
+		assert_str_eq "$(ls $LPASS_HOME/upload-queue)" "" || exit 1
+		assert_str_eq "$(ls $LPASS_HOME/upload-fail | tr '\n' ' ')" "1 2 "
+	)
+}
+
+function test_upload_queue_stops_on_undroppable
+{
+	(
+		use_absolute_home
+		login || exit 1
+		mkdir -p $LPASS_HOME/upload-queue
+		echo garbage > $LPASS_HOME/upload-queue/1
+		LPASS_LOG_LEVEL=7 LPASS_TEST_UQ_DROP_FAIL=1 $TEST_LPASS sync >/dev/null 2>&1
+		assertz $? || exit 1
+		grep -q "UQ: unable to drop upload-queue/1, stopping" $LPASS_HOME/lpass.log
+		assertz $? "queue run did not stop at undroppable entry" || exit 1
+		grep -q "UQ: queue run complete" $LPASS_HOME/lpass.log
+		assertz $? "queue run did not complete" || exit 1
+		assert_str_eq "$(ls $LPASS_HOME/upload-queue)" "1"
+	)
+}
+
 function test_show_gcm_tampered
 {
 	LPASS_TEST_GCM_TAMPERED=1 login || return 1
